@@ -1,81 +1,1175 @@
-<!DOCTYPE html>
-<html>
+Baik, saya akan langsung buat file `/app/index.html` lengkap dengan semua requirement: mobile-first, soft blue + glassmorphism, bottom nav floating, ApexCharts real-time, simulasi data, dan Connect Device dengan fetch ke ESP8266.
+Action: file_editor create /app/index.html --file-text "<!DOCTYPE html>
+<html lang=\"id\">
 <head>
-  <title>KosAir Smart</title>
-  <style>
-    body {
-      font-family: 'Segoe UI';
-      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
-      text-align: center;
-      color: white;
-    }
+<meta charset=\"UTF-8\" />
+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover\" />
+<meta name=\"theme-color\" content=\"#dbeafe\" />
+<title>KosAir Pro — Smart Humidity Monitoring</title>
 
-    .card {
-      background: rgba(255,255,255,0.15);
-      backdrop-filter: blur(10px);
-      padding: 30px;
-      margin: 100px auto;
-      width: 320px;
-      border-radius: 20px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-    }
+<!-- Fonts -->
+<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">
+<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>
+<link href=\"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">
 
-    h1 {
-      margin-bottom: 10px;
-    }
+<!-- Icons -->
+<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css\">
 
-    .humidity {
-      font-size: 50px;
-      font-weight: bold;
-    }
+<!-- ApexCharts -->
+<script src=\"https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js\"></script>
 
-    .status {
-      font-size: 22px;
-      margin-top: 10px;
-    }
+<style>
+  /* ====== RESET & BASE ====== */
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  body{
+    font-family:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+    color:#0f172a;
+    background:#eff6ff;
+    min-height:100vh;
+    overflow-x:hidden;
+    line-height:1.5;
+    padding-bottom:120px;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  a{color:inherit;text-decoration:none}
 
-    .rekom {
-      margin-top: 15px;
-      font-size: 14px;
-      opacity: 0.9;
-    }
-  </style>
+  /* ====== BACKGROUND BLOBS ====== */
+  .bg-decoration{
+    position:fixed;inset:0;z-index:-1;overflow:hidden;
+    background:
+      radial-gradient(1200px 600px at 100% -10%, #e0f2fe 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #dbeafe 0%, transparent 55%),
+      linear-gradient(180deg,#f0f9ff 0%,#eff6ff 50%,#f0f9ff 100%);
+  }
+  .blob{
+    position:absolute;border-radius:50%;filter:blur(80px);opacity:.55;
+    animation:floatBlob 14s ease-in-out infinite;
+  }
+  .blob.b1{width:340px;height:340px;background:#93c5fd;top:-80px;right:-60px}
+  .blob.b2{width:280px;height:280px;background:#67e8f9;bottom:10%;left:-80px;animation-delay:-4s}
+  .blob.b3{width:220px;height:220px;background:#bfdbfe;top:40%;right:-50px;animation-delay:-8s}
+  @keyframes floatBlob{
+    0%,100%{transform:translate(0,0) scale(1)}
+    50%{transform:translate(20px,-30px) scale(1.08)}
+  }
+
+  /* ====== LAYOUT ====== */
+  .app{max-width:480px;margin:0 auto;padding:20px 18px 0}
+
+  /* ====== TOP BAR ====== */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;border-radius:24px;margin-bottom:16px;
+    background:rgba(255,255,255,.6);
+    backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 8px 30px -10px rgba(59,130,246,.18);
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-logo{
+    width:38px;height:38px;border-radius:12px;
+    background:linear-gradient(135deg,#60a5fa,#22d3ee);
+    display:grid;place-items:center;color:#fff;font-size:16px;
+    box-shadow:0 8px 18px -6px rgba(96,165,250,.6);
+  }
+  .brand-name{font-weight:800;font-size:15px;letter-spacing:-.02em}
+  .brand-sub{font-size:10.5px;color:#64748b;font-weight:500;margin-top:-2px}
+  .pill-status{
+    display:flex;align-items:center;gap:7px;
+    padding:7px 12px;border-radius:999px;font-size:11.5px;font-weight:600;
+    background:rgba(34,197,94,.12);color:#15803d;
+  }
+  .pill-status.offline{background:rgba(239,68,68,.1);color:#b91c1c}
+  .pill-status .dot{
+    width:7px;height:7px;border-radius:50%;background:#22c55e;
+    box-shadow:0 0 0 0 rgba(34,197,94,.7);
+    animation:pulseDot 1.6s infinite;
+  }
+  .pill-status.offline .dot{background:#ef4444;animation:none}
+  @keyframes pulseDot{
+    0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}
+    70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}
+    100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}
+  }
+
+  /* ====== HERO / WELCOME ====== */
+  .hero{
+    position:relative;padding:22px 22px 26px;border-radius:28px;
+    margin-bottom:18px;color:#fff;overflow:hidden;
+    background:linear-gradient(135deg,#3b82f6 0%,#22d3ee 100%);
+    box-shadow:0 20px 40px -18px rgba(59,130,246,.55);
+  }
+  .hero::after{
+    content:\"\";position:absolute;width:180px;height:180px;border-radius:50%;
+    background:rgba(255,255,255,.18);top:-60px;right:-50px;filter:blur(10px);
+  }
+  .hero::before{
+    content:\"\";position:absolute;width:120px;height:120px;border-radius:50%;
+    background:rgba(255,255,255,.12);bottom:-50px;left:-20px;
+  }
+  .hero h1{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2;position:relative;z-index:1}
+  .hero p{font-size:12.5px;margin-top:6px;opacity:.92;position:relative;z-index:1}
+  .hero .hero-meta{display:flex;gap:8px;margin-top:14px;position:relative;z-index:1;flex-wrap:wrap}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:7px 11px;border-radius:999px;font-size:11px;font-weight:600;
+    background:rgba(255,255,255,.22);backdrop-filter:blur(6px);
+  }
+
+  /* ====== RECOMMENDATION ====== */
+  .reco-card{
+    display:flex;gap:14px;align-items:flex-start;
+    padding:16px 18px;border-radius:24px;margin-bottom:16px;
+    background:rgba(255,255,255,.75);
+    backdrop-filter:blur(20px) saturate(160%);
+    border:1px solid rgba(191,219,254,.7);
+    box-shadow:0 12px 30px -16px rgba(59,130,246,.3);
+    transition:transform .35s ease, box-shadow .35s ease;
+  }
+  .reco-card:hover{transform:translateY(-2px);box-shadow:0 18px 36px -14px rgba(59,130,246,.4)}
+  .reco-icon{
+    width:46px;height:46px;border-radius:14px;flex-shrink:0;
+    display:grid;place-items:center;color:#fff;font-size:18px;
+    background:linear-gradient(135deg,#22c55e,#10b981);
+    box-shadow:0 8px 18px -6px rgba(34,197,94,.5);
+  }
+  .reco-card.warn .reco-icon{background:linear-gradient(135deg,#f59e0b,#f97316)}
+  .reco-card.danger .reco-icon{background:linear-gradient(135deg,#ef4444,#dc2626)}
+  .reco-title{font-weight:700;font-size:13.5px;color:#0f172a}
+  .reco-text{font-size:12px;color:#475569;margin-top:3px;line-height:1.5}
+
+  /* ====== CARDS GRID ====== */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .mini-card{
+    padding:16px;border-radius:22px;
+    background:rgba(255,255,255,.75);
+    backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 10px 24px -16px rgba(59,130,246,.25);
+    transition:transform .3s ease;
+  }
+  .mini-card:hover{transform:translateY(-3px)}
+  .mc-label{font-size:11px;color:#64748b;font-weight:600;display:flex;align-items:center;gap:6px}
+  .mc-label i{font-size:13px}
+  .mc-value{font-size:24px;font-weight:800;margin-top:8px;letter-spacing:-.02em;color:#0f172a}
+  .mc-value small{font-size:13px;font-weight:600;color:#64748b;margin-left:2px}
+  .mc-sub{font-size:11px;color:#3b82f6;font-weight:600;margin-top:4px}
+
+  /* ====== GAUGE CARD ====== */
+  .gauge-card{
+    padding:22px;border-radius:28px;margin-bottom:14px;
+    background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(219,234,254,.7));
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 18px 40px -20px rgba(59,130,246,.35);
+    position:relative;overflow:hidden;
+  }
+  .gauge-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .gauge-title{font-size:13px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px}
+  .gauge-title i{color:#3b82f6}
+  .status-badge{
+    display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+    padding:6px 12px;border-radius:999px;
+    background:rgba(34,197,94,.15);color:#15803d;
+  }
+  .status-badge.warn{background:rgba(245,158,11,.15);color:#b45309}
+  .status-badge.danger{background:rgba(239,68,68,.15);color:#b91c1c}
+  .status-badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulseDot 1.6s infinite}
+
+  .gauge-wrap{display:grid;place-items:center;margin:10px 0 4px;position:relative}
+  .gauge-svg{width:230px;height:230px;transform:rotate(-90deg)}
+  .gauge-bg{fill:none;stroke:rgba(191,219,254,.45);stroke-width:18;stroke-linecap:round}
+  .gauge-fg{fill:none;stroke:url(#gaugeGrad);stroke-width:18;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.7,.3,1)}
+  .gauge-center{position:absolute;display:grid;place-items:center;text-align:center}
+  .gauge-value{font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1;color:#0f172a}
+  .gauge-value span{font-size:18px;color:#64748b;font-weight:600;margin-left:2px}
+  .gauge-label{font-size:11.5px;color:#64748b;font-weight:600;margin-top:4px}
+
+  /* ====== FAN CONTROL CARD ====== */
+  .fan-card{
+    display:flex;align-items:center;gap:14px;
+    padding:16px 18px;border-radius:24px;margin-bottom:14px;
+    background:rgba(255,255,255,.75);
+    backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 10px 26px -16px rgba(59,130,246,.25);
+  }
+  .fan-icon{
+    width:54px;height:54px;border-radius:18px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#dbeafe,#bfdbfe);
+    color:#1d4ed8;font-size:22px;flex-shrink:0;
+    transition:transform .5s ease;
+  }
+  .fan-card.active .fan-icon{
+    background:linear-gradient(135deg,#3b82f6,#22d3ee);color:#fff;
+    box-shadow:0 10px 22px -6px rgba(59,130,246,.5);
+  }
+  .fan-card.active .fan-icon i{animation:spin 1.2s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .fan-info{flex:1}
+  .fan-info h4{font-size:13.5px;font-weight:700;color:#0f172a}
+  .fan-info p{font-size:11.5px;color:#64748b;margin-top:2px}
+
+  /* Toggle */
+  .toggle{
+    width:50px;height:28px;border-radius:999px;background:#cbd5e1;
+    position:relative;transition:background .3s ease;flex-shrink:0;
+  }
+  .toggle::after{
+    content:\"\";position:absolute;width:22px;height:22px;border-radius:50%;
+    background:#fff;top:3px;left:3px;transition:left .3s ease;
+    box-shadow:0 2px 6px rgba(0,0,0,.2);
+  }
+  .toggle.on{background:linear-gradient(135deg,#3b82f6,#22d3ee)}
+  .toggle.on::after{left:25px}
+
+  /* ====== CHART CARD ====== */
+  .chart-card{
+    padding:18px;border-radius:28px;margin-bottom:14px;
+    background:rgba(255,255,255,.78);
+    backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 14px 30px -18px rgba(59,130,246,.3);
+  }
+  .chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .chart-head h3{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .chart-head h3 i{color:#3b82f6}
+  .chart-head .legend{font-size:11px;color:#64748b;display:flex;align-items:center;gap:6px}
+  .chart-head .legend::before{content:\"\";width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,#3b82f6,#22d3ee)}
+  #humChart{margin-top:4px;margin-left:-10px;margin-right:-6px}
+
+  /* ====== CONNECT CARD ====== */
+  .connect-card{
+    padding:18px;border-radius:24px;margin-bottom:14px;
+    background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(207,250,254,.6));
+    backdrop-filter:blur(18px);
+    border:1px solid rgba(165,243,252,.6);
+  }
+  .connect-card .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .connect-card h3{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .connect-card h3 i{color:#0891b2}
+  .connect-card p{font-size:11.5px;color:#64748b;margin-top:4px}
+  .btn-connect{
+    padding:11px 18px;border-radius:14px;font-size:12.5px;font-weight:700;
+    background:linear-gradient(135deg,#0891b2,#22d3ee);color:#fff;
+    box-shadow:0 10px 22px -8px rgba(8,145,178,.55);
+    display:inline-flex;align-items:center;gap:8px;
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .btn-connect:hover{transform:translateY(-1.5px);box-shadow:0 14px 28px -10px rgba(8,145,178,.65)}
+  .btn-connect:active{transform:translateY(0)}
+  .btn-connect.connected{background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 10px 22px -8px rgba(34,197,94,.55)}
+  .ip-input{
+    margin-top:10px;width:100%;padding:11px 14px;border-radius:14px;
+    border:1.5px solid rgba(186,230,253,.7);background:rgba(255,255,255,.7);
+    font-family:inherit;font-size:12.5px;color:#0f172a;outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .ip-input:focus{border-color:#22d3ee;box-shadow:0 0 0 4px rgba(34,211,238,.15)}
+
+  /* ====== SECTION HEADERS ====== */
+  .section-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 4px;margin:6px 0 12px;
+  }
+  .section-head h2{font-size:16px;font-weight:800;letter-spacing:-.02em}
+  .section-head p{font-size:11.5px;color:#64748b;margin-top:2px}
+
+  /* ====== MONITORING ====== */
+  .mon-list{display:flex;flex-direction:column;gap:10px}
+  .mon-row{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 16px;border-radius:20px;
+    background:rgba(255,255,255,.78);
+    backdrop-filter:blur(16px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 8px 22px -16px rgba(59,130,246,.3);
+  }
+  .mon-ic{
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#dbeafe,#bfdbfe);color:#1d4ed8;font-size:16px;flex-shrink:0;
+  }
+  .mon-row.ok .mon-ic{background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#15803d}
+  .mon-meta{flex:1;min-width:0}
+  .mon-meta h4{font-size:13px;font-weight:700}
+  .mon-meta p{font-size:11.5px;color:#64748b;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mon-val{font-size:14px;font-weight:800;color:#0f172a;text-align:right}
+  .mon-val small{display:block;font-size:10px;color:#64748b;font-weight:600;margin-top:2px}
+
+  /* History timeline */
+  .timeline{
+    margin-top:6px;padding:16px;border-radius:24px;
+    background:rgba(255,255,255,.78);backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+  }
+  .timeline h3{font-size:13.5px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .timeline h3 i{color:#3b82f6}
+  .tl-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed rgba(148,163,184,.25)}
+  .tl-item:last-child{border-bottom:none}
+  .tl-time{font-size:11px;color:#64748b;font-weight:600;min-width:54px}
+  .tl-text{font-size:12px;color:#0f172a;flex:1}
+  .tl-text strong{color:#1d4ed8}
+
+  /* ====== EDUKASI CARDS ====== */
+  .edu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .edu-card{
+    padding:18px 16px;border-radius:24px;
+    background:rgba(255,255,255,.8);
+    backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 10px 26px -18px rgba(59,130,246,.3);
+    transition:transform .3s ease, box-shadow .3s ease;
+    cursor:pointer;
+  }
+  .edu-card:hover{transform:translateY(-4px);box-shadow:0 16px 32px -14px rgba(59,130,246,.4)}
+  .edu-ic{
+    width:46px;height:46px;border-radius:16px;display:grid;place-items:center;
+    color:#fff;font-size:18px;margin-bottom:12px;
+  }
+  .edu-ic.c1{background:linear-gradient(135deg,#06b6d4,#22d3ee)}
+  .edu-ic.c2{background:linear-gradient(135deg,#10b981,#34d399)}
+  .edu-ic.c3{background:linear-gradient(135deg,#f59e0b,#fbbf24)}
+  .edu-ic.c4{background:linear-gradient(135deg,#3b82f6,#60a5fa)}
+  .edu-ic.c5{background:linear-gradient(135deg,#8b5cf6,#a78bfa)}
+  .edu-card h4{font-size:13px;font-weight:700;line-height:1.3;margin-bottom:6px}
+  .edu-card p{font-size:11.5px;color:#64748b;line-height:1.5}
+
+  /* ====== CARA KERJA FLOW ====== */
+  .flow-card{
+    padding:18px;border-radius:24px;
+    background:rgba(255,255,255,.78);
+    backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 10px 26px -18px rgba(59,130,246,.3);
+    margin-bottom:14px;
+  }
+  .flow-step{display:flex;gap:14px;align-items:flex-start;position:relative;padding-bottom:18px}
+  .flow-step:last-child{padding-bottom:0}
+  .flow-step::before{
+    content:\"\";position:absolute;left:23px;top:48px;bottom:-2px;width:2px;
+    background:linear-gradient(180deg,#bfdbfe,transparent);
+  }
+  .flow-step:last-child::before{display:none}
+  .flow-ic{
+    width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
+    color:#fff;font-size:18px;flex-shrink:0;
+    box-shadow:0 8px 18px -6px rgba(59,130,246,.4);
+  }
+  .flow-ic.s1{background:linear-gradient(135deg,#0ea5e9,#22d3ee)}
+  .flow-ic.s2{background:linear-gradient(135deg,#3b82f6,#6366f1)}
+  .flow-ic.s3{background:linear-gradient(135deg,#8b5cf6,#a855f7)}
+  .flow-ic.s4{background:linear-gradient(135deg,#06b6d4,#10b981)}
+  .flow-ic.s5{background:linear-gradient(135deg,#f59e0b,#f97316)}
+  .flow-body h4{font-size:13.5px;font-weight:700;margin-bottom:3px}
+  .flow-body p{font-size:11.5px;color:#64748b;line-height:1.5}
+  .flow-body .tag{
+    display:inline-block;margin-top:6px;padding:3px 9px;border-radius:8px;
+    font-size:10.5px;font-weight:700;background:rgba(59,130,246,.1);color:#1d4ed8;
+  }
+
+  /* ====== TENTANG ====== */
+  .about-hero{
+    padding:22px;border-radius:28px;color:#fff;
+    background:linear-gradient(135deg,#1e40af 0%,#3b82f6 50%,#22d3ee 100%);
+    box-shadow:0 20px 40px -18px rgba(30,64,175,.5);
+    margin-bottom:14px;position:relative;overflow:hidden;
+  }
+  .about-hero::after{
+    content:\"\";position:absolute;width:220px;height:220px;border-radius:50%;
+    background:rgba(255,255,255,.12);top:-80px;right:-60px;
+  }
+  .about-hero h3{font-size:18px;font-weight:800;letter-spacing:-.02em;position:relative;z-index:1}
+  .about-hero p{font-size:12.5px;margin-top:8px;opacity:.92;line-height:1.6;position:relative;z-index:1}
+
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .about-card{
+    padding:16px;border-radius:22px;
+    background:rgba(255,255,255,.8);backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 10px 24px -16px rgba(59,130,246,.25);
+  }
+  .about-card .ic{
+    width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    color:#fff;font-size:15px;margin-bottom:10px;
+  }
+  .about-card.ca1 .ic{background:linear-gradient(135deg,#06b6d4,#22d3ee)}
+  .about-card.ca2 .ic{background:linear-gradient(135deg,#10b981,#34d399)}
+  .about-card.ca3 .ic{background:linear-gradient(135deg,#8b5cf6,#a855f7)}
+  .about-card.ca4 .ic{background:linear-gradient(135deg,#f59e0b,#fbbf24)}
+  .about-card h5{font-size:12.5px;font-weight:700;margin-bottom:4px}
+  .about-card p{font-size:11px;color:#64748b;line-height:1.5}
+
+  .tech-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 12px;border-radius:999px;font-size:11.5px;font-weight:600;
+    background:rgba(255,255,255,.8);border:1px solid rgba(191,219,254,.6);
+    color:#1d4ed8;margin:4px 4px 0 0;
+  }
+  .tech-pill i{font-size:12px}
+
+  .team-card{
+    padding:18px;border-radius:24px;text-align:center;
+    background:rgba(255,255,255,.8);backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 10px 24px -16px rgba(59,130,246,.25);
+    margin-top:12px;
+  }
+  .team-avatar{
+    width:64px;height:64px;border-radius:50%;margin:0 auto 10px;
+    background:linear-gradient(135deg,#3b82f6,#22d3ee);color:#fff;
+    display:grid;place-items:center;font-size:24px;font-weight:800;
+    box-shadow:0 10px 22px -8px rgba(59,130,246,.5);
+  }
+  .team-card h4{font-size:14px;font-weight:800}
+  .team-card p{font-size:11.5px;color:#64748b;margin-top:3px}
+
+  /* ====== BOTTOM NAV ====== */
+  .bottom-nav{
+    position:fixed;left:50%;transform:translateX(-50%);bottom:14px;
+    width:calc(100% - 24px);max-width:460px;
+    background:rgba(255,255,255,.7);
+    backdrop-filter:blur(24px) saturate(180%);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 20px 50px -16px rgba(59,130,246,.35), 0 4px 12px rgba(15,23,42,.06);
+    border-radius:28px;
+    padding:10px 8px;
+    display:flex;justify-content:space-between;align-items:center;
+    z-index:50;
+  }
+  .nav-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;padding:8px 4px;border-radius:18px;color:#94a3b8;
+    transition:color .25s ease, background .25s ease, transform .25s ease;
+    position:relative;
+  }
+  .nav-item i{font-size:17px}
+  .nav-item span{font-size:9.5px;font-weight:700;letter-spacing:.01em}
+  .nav-item:hover{color:#3b82f6}
+  .nav-item.active{
+    color:#fff;
+    background:linear-gradient(135deg,#3b82f6,#22d3ee);
+    box-shadow:0 10px 22px -8px rgba(59,130,246,.55);
+    transform:translateY(-2px);
+  }
+  .nav-item.active i{transform:scale(1.05)}
+
+  /* ====== VIEW SWITCHER ====== */
+  .view{display:none;animation:fadeIn .35s ease both}
+  .view.active{display:block}
+  @keyframes fadeIn{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+
+  /* ====== TOAST ====== */
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%) translateY(60px);
+    bottom:96px;padding:12px 18px;border-radius:14px;
+    background:rgba(15,23,42,.92);color:#fff;font-size:12.5px;font-weight:600;
+    box-shadow:0 12px 30px -8px rgba(0,0,0,.4);
+    opacity:0;pointer-events:none;transition:all .35s ease;z-index:80;
+    display:flex;align-items:center;gap:8px;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.success{background:rgba(22,101,52,.95)}
+  .toast.error{background:rgba(153,27,27,.95)}
+
+  /* ====== MEDIA ====== */
+  @media (min-width:520px){
+    body{padding-bottom:120px}
+  }
+</style>
 </head>
-
 <body>
 
-<div class="card">
-  <h1>KosAir</h1>
-  <div class="humidity" id="humidity">--%</div>
-  <div class="status" id="status">Loading...</div>
-  <div class="rekom" id="rekom"></div>
+<div class=\"bg-decoration\">
+  <div class=\"blob b1\"></div>
+  <div class=\"blob b2\"></div>
+  <div class=\"blob b3\"></div>
 </div>
 
+<div class=\"app\">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class=\"topbar\" data-testid=\"topbar\">
+    <div class=\"brand\">
+      <div class=\"brand-logo\"><i class=\"fa-solid fa-leaf\"></i></div>
+      <div>
+        <div class=\"brand-name\">KosAir Pro</div>
+        <div class=\"brand-sub\">Smart Air Monitor</div>
+      </div>
+    </div>
+    <div class=\"pill-status\" id=\"connPill\" data-testid=\"conn-pill\">
+      <span class=\"dot\"></span><span id=\"connText\">Live Demo</span>
+    </div>
+  </header>
+
+  <!-- ============================================== -->
+  <!-- ================ DASHBOARD =================== -->
+  <!-- ============================================== -->
+  <section class=\"view active\" id=\"view-dashboard\" data-testid=\"view-dashboard\">
+
+    <div class=\"hero\">
+      <h1>Halo, Selamat Datang 👋</h1>
+      <p>Pantau kelembapan & ventilasi kamar kosmu secara real-time, di mana saja.</p>
+      <div class=\"hero-meta\">
+        <span class=\"chip\"><i class=\"fa-solid fa-microchip\"></i> ESP8266</span>
+        <span class=\"chip\"><i class=\"fa-solid fa-temperature-half\"></i> DHT11</span>
+        <span class=\"chip\"><i class=\"fa-solid fa-bolt\"></i> Auto Fan</span>
+      </div>
+    </div>
+
+    <!-- Recommendation -->
+    <div class=\"reco-card\" id=\"recoCard\" data-testid=\"reco-card\">
+      <div class=\"reco-icon\" id=\"recoIcon\"><i class=\"fa-solid fa-heart-pulse\"></i></div>
+      <div>
+        <div class=\"reco-title\" id=\"recoTitle\">Udara kamar dalam kondisi sehat</div>
+        <div class=\"reco-text\" id=\"recoText\">Kelembapan ideal untuk pernapasan. Pertahankan ventilasi alami secukupnya.</div>
+      </div>
+    </div>
+
+    <!-- Gauge -->
+    <div class=\"gauge-card\">
+      <div class=\"gauge-head\">
+        <div class=\"gauge-title\"><i class=\"fa-solid fa-droplet\"></i> Kelembapan Udara</div>
+        <span class=\"status-badge\" id=\"statusBadge\" data-testid=\"status-badge\">
+          <span class=\"dot\"></span><span id=\"statusText\">Aman</span>
+        </span>
+      </div>
+      <div class=\"gauge-wrap\">
+        <svg class=\"gauge-svg\" viewBox=\"0 0 200 200\">
+          <defs>
+            <linearGradient id=\"gaugeGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">
+              <stop offset=\"0%\" stop-color=\"#3b82f6\"/>
+              <stop offset=\"100%\" stop-color=\"#22d3ee\"/>
+            </linearGradient>
+          </defs>
+          <circle class=\"gauge-bg\" cx=\"100\" cy=\"100\" r=\"82\"/>
+          <circle class=\"gauge-fg\" id=\"gaugeFg\" cx=\"100\" cy=\"100\" r=\"82\"
+            stroke-dasharray=\"515.22\" stroke-dashoffset=\"515.22\"/>
+        </svg>
+        <div class=\"gauge-center\">
+          <div class=\"gauge-value\"><span id=\"gaugeVal\">--</span><span>%</span></div>
+          <div class=\"gauge-label\">RH (Relative Humidity)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini Cards -->
+    <div class=\"grid-2\">
+      <div class=\"mini-card\">
+        <div class=\"mc-label\"><i class=\"fa-solid fa-temperature-half\" style=\"color:#f97316\"></i> Suhu</div>
+        <div class=\"mc-value\"><span id=\"tempVal\">--</span><small>°C</small></div>
+        <div class=\"mc-sub\" id=\"tempSub\">Nyaman</div>
+      </div>
+      <div class=\"mini-card\">
+        <div class=\"mc-label\"><i class=\"fa-solid fa-house-chimney\" style=\"color:#06b6d4\"></i> Status Ruang</div>
+        <div class=\"mc-value\" style=\"font-size:18px;margin-top:14px\" id=\"roomVal\">Sehat</div>
+        <div class=\"mc-sub\" id=\"roomSub\">Ventilasi normal</div>
+      </div>
+    </div>
+
+    <!-- Fan -->
+    <div class=\"fan-card\" id=\"fanCard\" data-testid=\"fan-card\">
+      <div class=\"fan-icon\"><i class=\"fa-solid fa-fan\"></i></div>
+      <div class=\"fan-info\">
+        <h4>Kipas Ventilasi</h4>
+        <p id=\"fanState\">Mati — kelembapan dalam batas aman</p>
+      </div>
+      <button class=\"toggle\" id=\"fanToggle\" data-testid=\"fan-toggle\" aria-label=\"Kipas\"></button>
+    </div>
+
+    <!-- Connect -->
+    <div class=\"connect-card\">
+      <div class=\"row\">
+        <div>
+          <h3><i class=\"fa-solid fa-wifi\"></i> Sambungkan Device</h3>
+          <p>Hubungkan ke ESP8266 untuk data real-time</p>
+        </div>
+        <button class=\"btn-connect\" id=\"connectBtn\" data-testid=\"connect-btn\">
+          <i class=\"fa-solid fa-plug\"></i> <span id=\"connectLabel\">Connect</span>
+        </button>
+      </div>
+      <input class=\"ip-input\" id=\"ipInput\" type=\"text\" value=\"http://192.168.1.100/data\"
+        placeholder=\"http://192.168.1.100/data\" data-testid=\"ip-input\"/>
+    </div>
+
+    <!-- Chart -->
+    <div class=\"chart-card\">
+      <div class=\"chart-head\">
+        <h3><i class=\"fa-solid fa-chart-line\"></i> Real-time Humidity</h3>
+        <span class=\"legend\">Humidity %</span>
+      </div>
+      <div id=\"humChart\"></div>
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- ================ MONITORING ================== -->
+  <!-- ============================================== -->
+  <section class=\"view\" id=\"view-monitoring\" data-testid=\"view-monitoring\">
+    <div class=\"section-head\">
+      <div>
+        <h2>Monitoring</h2>
+        <p>Status koneksi & data sensor</p>
+      </div>
+      <span class=\"status-badge\" id=\"monBadge\"><span class=\"dot\"></span>Streaming</span>
+    </div>
+
+    <div class=\"mon-list\">
+      <div class=\"mon-row ok\">
+        <div class=\"mon-ic\"><i class=\"fa-solid fa-wifi\"></i></div>
+        <div class=\"mon-meta\">
+          <h4>ESP8266</h4>
+          <p id=\"espIp\">Mode: Live Demo (simulasi)</p>
+        </div>
+        <div class=\"mon-val\" id=\"espStatus\">Online<small>RSSI -62 dBm</small></div>
+      </div>
+
+      <div class=\"mon-row\">
+        <div class=\"mon-ic\"><i class=\"fa-solid fa-droplet\"></i></div>
+        <div class=\"mon-meta\">
+          <h4>DHT11 — Humidity</h4>
+          <p>Sensor digital kelembapan</p>
+        </div>
+        <div class=\"mon-val\"><span id=\"monHum\">--</span>%<small>Real-time</small></div>
+      </div>
+
+      <div class=\"mon-row\">
+        <div class=\"mon-ic\"><i class=\"fa-solid fa-temperature-half\"></i></div>
+        <div class=\"mon-meta\">
+          <h4>DHT11 — Suhu</h4>
+          <p>Sensor suhu lingkungan</p>
+        </div>
+        <div class=\"mon-val\"><span id=\"monTemp\">--</span>°C<small>Real-time</small></div>
+      </div>
+
+      <div class=\"mon-row\">
+        <div class=\"mon-ic\"><i class=\"fa-solid fa-bolt\"></i></div>
+        <div class=\"mon-meta\">
+          <h4>Relay Kipas</h4>
+          <p id=\"relayDesc\">Auto trigger >70% RH</p>
+        </div>
+        <div class=\"mon-val\" id=\"relayState\">OFF<small>Tidak aktif</small></div>
+      </div>
+
+      <div class=\"mon-row\">
+        <div class=\"mon-ic\"><i class=\"fa-regular fa-clock\"></i></div>
+        <div class=\"mon-meta\">
+          <h4>Last Update</h4>
+          <p>Polling otomatis tiap 2 detik</p>
+        </div>
+        <div class=\"mon-val\" id=\"lastUpdate\" style=\"font-size:12px\">--<small>just now</small></div>
+      </div>
+    </div>
+
+    <div class=\"timeline\">
+      <h3><i class=\"fa-solid fa-clock-rotate-left\"></i> Riwayat Data</h3>
+      <div id=\"historyList\"></div>
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- ================== EDUKASI =================== -->
+  <!-- ============================================== -->
+  <section class=\"view\" id=\"view-edukasi\" data-testid=\"view-edukasi\">
+    <div class=\"section-head\">
+      <div>
+        <h2>Edukasi Kesehatan</h2>
+        <p>Mengapa kelembapan kamar itu penting?</p>
+      </div>
+    </div>
+
+    <div class=\"edu-grid\">
+      <div class=\"edu-card\">
+        <div class=\"edu-ic c1\"><i class=\"fa-solid fa-droplet\"></i></div>
+        <h4>Dampak Kelembapan Tinggi</h4>
+        <p>Udara lembap mempercepat berkembangnya bakteri & tungau yang memicu gangguan pernapasan.</p>
+      </div>
+      <div class=\"edu-card\">
+        <div class=\"edu-ic c2\"><i class=\"fa-solid fa-bacteria\"></i></div>
+        <h4>Risiko Jamur</h4>
+        <p>RH di atas 70% memicu pertumbuhan jamur pada dinding, kasur, dan pakaian.</p>
+      </div>
+      <div class=\"edu-card\">
+        <div class=\"edu-ic c3\"><i class=\"fa-solid fa-lungs\"></i></div>
+        <h4>ISPA & Alergi</h4>
+        <p>Spora jamur & tungau debu menjadi pemicu utama asma, alergi, dan ISPA pada anak kos.</p>
+      </div>
+      <div class=\"edu-card\">
+        <div class=\"edu-ic c4\"><i class=\"fa-solid fa-globe\"></i></div>
+        <h4>Standar WHO</h4>
+        <p>WHO merekomendasikan kelembapan ideal hunian pada rentang <strong>40–60%</strong>.</p>
+      </div>
+      <div class=\"edu-card\" style=\"grid-column:span 2\">
+        <div class=\"edu-ic c5\"><i class=\"fa-solid fa-shield-heart\"></i></div>
+        <h4>Pencegahan</h4>
+        <p>Pastikan ventilasi cukup, jemur kasur rutin, gunakan dehumidifier/kipas otomatis bila RH &gt; 70%, dan buka jendela minimal 15 menit pagi & sore.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- ================ CARA KERJA ================== -->
+  <!-- ============================================== -->
+  <section class=\"view\" id=\"view-cara\" data-testid=\"view-cara\">
+    <div class=\"section-head\">
+      <div>
+        <h2>Cara Kerja</h2>
+        <p>Alur sistem KosAir Pro</p>
+      </div>
+    </div>
+
+    <div class=\"flow-card\">
+      <div class=\"flow-step\">
+        <div class=\"flow-ic s1\"><i class=\"fa-solid fa-droplet\"></i></div>
+        <div class=\"flow-body\">
+          <h4>1. Sensor DHT11</h4>
+          <p>Mengukur kelembapan & suhu udara kamar secara digital tiap 2 detik.</p>
+          <span class=\"tag\">INPUT</span>
+        </div>
+      </div>
+      <div class=\"flow-step\">
+        <div class=\"flow-ic s2\"><i class=\"fa-solid fa-microchip\"></i></div>
+        <div class=\"flow-body\">
+          <h4>2. ESP8266</h4>
+          <p>Mikrokontroler WiFi membaca data sensor & memproses logika ambang batas.</p>
+          <span class=\"tag\">PROCESS</span>
+        </div>
+      </div>
+      <div class=\"flow-step\">
+        <div class=\"flow-ic s3\"><i class=\"fa-solid fa-bolt\"></i></div>
+        <div class=\"flow-body\">
+          <h4>3. Modul Relay</h4>
+          <p>Mengaktifkan otomatis bila RH &gt; 70%, mematikan saat kembali aman.</p>
+          <span class=\"tag\">CONTROL</span>
+        </div>
+      </div>
+      <div class=\"flow-step\">
+        <div class=\"flow-ic s4\"><i class=\"fa-solid fa-fan\"></i></div>
+        <div class=\"flow-body\">
+          <h4>4. Kipas Ventilasi</h4>
+          <p>Bersirkulasi membantu menurunkan kelembapan ke level aman secara otomatis.</p>
+          <span class=\"tag\">ACTUATOR</span>
+        </div>
+      </div>
+      <div class=\"flow-step\">
+        <div class=\"flow-ic s5\"><i class=\"fa-solid fa-gauge\"></i></div>
+        <div class=\"flow-body\">
+          <h4>5. Dashboard Web</h4>
+          <p>Data dikirim ke aplikasi ini lewat HTTP JSON untuk visualisasi real-time.</p>
+          <span class=\"tag\">OUTPUT</span>
+        </div>
+      </div>
+    </div>
+
+    <div class=\"reco-card\">
+      <div class=\"reco-icon\" style=\"background:linear-gradient(135deg,#3b82f6,#22d3ee)\"><i class=\"fa-solid fa-circle-info\"></i></div>
+      <div>
+        <div class=\"reco-title\">Endpoint JSON ESP8266</div>
+        <div class=\"reco-text\"><code style=\"background:#eff6ff;padding:2px 6px;border-radius:6px;font-size:11px\">GET /data</code> → <code style=\"background:#eff6ff;padding:2px 6px;border-radius:6px;font-size:11px\">{ \"humidity\":70, \"temp\":28 }</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- ================== TENTANG =================== -->
+  <!-- ============================================== -->
+  <section class=\"view\" id=\"view-tentang\" data-testid=\"view-tentang\">
+    <div class=\"section-head\">
+      <div>
+        <h2>Tentang KosAir Pro</h2>
+        <p>Profil produk & tim pengembang</p>
+      </div>
+    </div>
+
+    <div class=\"about-hero\">
+      <h3>KosAir Pro</h3>
+      <p>Sistem monitoring kelembapan dan ventilasi otomatis berbasis IoT untuk mendukung kesehatan lingkungan kamar kos.</p>
+    </div>
+
+    <div class=\"about-grid\">
+      <div class=\"about-card ca1\">
+        <div class=\"ic\"><i class=\"fa-solid fa-bullseye\"></i></div>
+        <h5>Tujuan</h5>
+        <p>Menciptakan lingkungan kos yang sehat & bebas dari risiko jamur serta gangguan pernapasan.</p>
+      </div>
+      <div class=\"about-card ca2\">
+        <div class=\"ic\"><i class=\"fa-solid fa-bolt\"></i></div>
+        <h5>Otomatis</h5>
+        <p>Kipas aktif sendiri saat RH tinggi tanpa perlu intervensi manual penghuni.</p>
+      </div>
+      <div class=\"about-card ca3\">
+        <div class=\"ic\"><i class=\"fa-solid fa-wifi\"></i></div>
+        <h5>Realtime IoT</h5>
+        <p>Data sensor terkirim ke dashboard via WiFi tiap 2 detik dengan visualisasi grafik.</p>
+      </div>
+      <div class=\"about-card ca4\">
+        <div class=\"ic\"><i class=\"fa-solid fa-piggy-bank\"></i></div>
+        <h5>Hemat Biaya</h5>
+        <p>Komponen low-cost (DHT11 + ESP8266) namun andal untuk pemantauan harian.</p>
+      </div>
+    </div>
+
+    <div class=\"flow-card\" style=\"margin-bottom:14px\">
+      <div class=\"gauge-title\" style=\"margin-bottom:10px\"><i class=\"fa-solid fa-cubes\" style=\"color:#3b82f6\"></i> Teknologi yang Digunakan</div>
+      <div>
+        <span class=\"tech-pill\"><i class=\"fa-solid fa-microchip\"></i> ESP8266</span>
+        <span class=\"tech-pill\"><i class=\"fa-solid fa-droplet\"></i> DHT11</span>
+        <span class=\"tech-pill\"><i class=\"fa-solid fa-bolt\"></i> Relay 5V</span>
+        <span class=\"tech-pill\"><i class=\"fa-brands fa-html5\"></i> HTML5</span>
+        <span class=\"tech-pill\"><i class=\"fa-brands fa-css3-alt\"></i> CSS3</span>
+        <span class=\"tech-pill\"><i class=\"fa-brands fa-js\"></i> JavaScript</span>
+        <span class=\"tech-pill\"><i class=\"fa-solid fa-chart-line\"></i> ApexCharts</span>
+        <span class=\"tech-pill\"><i class=\"fa-solid fa-wifi\"></i> HTTP REST</span>
+      </div>
+    </div>
+
+    <div class=\"team-card\">
+      <div class=\"team-avatar\">K</div>
+      <h4>Tim Kosair App</h4>
+      <p>Developer & Hardware Engineer · IoT Health-Tech</p>
+      <div style=\"display:flex;justify-content:center;gap:10px;margin-top:12px\">
+        <span class=\"tech-pill\"><i class=\"fa-brands fa-github\"></i> GitHub</span>
+        <span class=\"tech-pill\"><i class=\"fa-solid fa-envelope\"></i> Contact</span>
+      </div>
+    </div>
+
+    <p style=\"text-align:center;font-size:11px;color:#94a3b8;margin:18px 0\">
+      © 2026 KosAir Pro · Built with health-first IoT 💙
+    </p>
+  </section>
+</div>
+
+<!-- ============== BOTTOM NAV ============== -->
+<nav class=\"bottom-nav\" data-testid=\"bottom-nav\">
+  <button class=\"nav-item active\" data-view=\"dashboard\" data-testid=\"nav-dashboard\">
+    <i class=\"fa-solid fa-gauge-high\"></i><span>Dashboard</span>
+  </button>
+  <button class=\"nav-item\" data-view=\"monitoring\" data-testid=\"nav-monitoring\">
+    <i class=\"fa-solid fa-tower-broadcast\"></i><span>Monitoring</span>
+  </button>
+  <button class=\"nav-item\" data-view=\"edukasi\" data-testid=\"nav-edukasi\">
+    <i class=\"fa-solid fa-book-medical\"></i><span>Edukasi</span>
+  </button>
+  <button class=\"nav-item\" data-view=\"cara\" data-testid=\"nav-cara\">
+    <i class=\"fa-solid fa-microchip\"></i><span>Cara Kerja</span>
+  </button>
+  <button class=\"nav-item\" data-view=\"tentang\" data-testid=\"nav-tentang\">
+    <i class=\"fa-solid fa-circle-info\"></i><span>Tentang</span>
+  </button>
+</nav>
+
+<!-- Toast -->
+<div class=\"toast\" id=\"toast\" data-testid=\"toast\"><i class=\"fa-solid fa-circle-check\"></i><span id=\"toastMsg\">Terhubung</span></div>
+
 <script>
-  // SIMULASI DATA (nanti bisa diganti dari ThingSpeak)
-  let humidity = 75;
+/* ============================================================
+   KosAir Pro - Main App Logic
+   ============================================================ */
 
-  document.getElementById("humidity").innerText = humidity + "%";
+/* ---------- NAV SWITCH ---------- */
+const navItems = document.querySelectorAll('.nav-item');
+const views = document.querySelectorAll('.view');
+navItems.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.view;
+    navItems.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    views.forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + target).classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
 
-  let status = "";
-  let rekom = "";
+/* ---------- TOAST ---------- */
+const toast = document.getElementById('toast');
+const toastMsg = document.getElementById('toastMsg');
+function showToast(msg, type='success'){
+  toastMsg.textContent = msg;
+  toast.className = 'toast show ' + type;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=> toast.classList.remove('show'), 2400);
+}
 
-  if (humidity < 60) {
-    status = "AMAN 🟢";
-    rekom = "Kondisi ruangan baik dan nyaman.";
+/* ---------- STATE ---------- */
+let isConnected = false;
+let deviceUrl = 'http://192.168.1.100/data';
+let humidity = 55;
+let temperature = 27;
+let fanOn = false;
+let manualFan = null; // null = auto
+
+const GAUGE_CIRC = 2 * Math.PI * 82; // ~515.22
+
+/* ---------- CHART ---------- */
+const chartOptions = {
+  chart:{
+    type:'area', height:200,
+    toolbar:{show:false}, animations:{enabled:true, dynamicAnimation:{speed:800}},
+    fontFamily:'Plus Jakarta Sans, sans-serif', sparkline:{enabled:false}
+  },
+  series:[{name:'Humidity', data: Array.from({length:12}, ()=> [Date.now(), 55])}],
+  stroke:{curve:'smooth', width:3},
+  colors:['#3b82f6'],
+  fill:{
+    type:'gradient',
+    gradient:{shadeIntensity:1, opacityFrom:.55, opacityTo:.05, stops:[0,100], colorStops:[
+      {offset:0, color:'#22d3ee', opacity:.55},
+      {offset:100, color:'#3b82f6', opacity:.05}
+    ]}
+  },
+  dataLabels:{enabled:false},
+  grid:{borderColor:'rgba(148,163,184,.15)', strokeDashArray:4, padding:{left:10,right:10}},
+  xaxis:{
+    type:'datetime',
+    labels:{style:{colors:'#64748b', fontSize:'10px'}, datetimeUTC:false, format:'HH:mm:ss'},
+    axisBorder:{show:false}, axisTicks:{show:false}
+  },
+  yaxis:{
+    min:0, max:100,
+    labels:{style:{colors:'#64748b', fontSize:'10px'}, formatter:v=>v.toFixed(0)+'%'}
+  },
+  tooltip:{theme:'light', x:{format:'HH:mm:ss'}, y:{formatter:v=>v.toFixed(1)+'%'}},
+  markers:{size:0, hover:{size:5}}
+};
+const chart = new ApexCharts(document.querySelector('#humChart'), chartOptions);
+chart.render();
+
+const history = []; // for timeline + chart
+function pushReading(h, t){
+  const now = Date.now();
+  history.push({t:now, h, temp:t});
+  if(history.length > 30) history.shift();
+  // chart
+  chart.updateSeries([{name:'Humidity', data: history.map(p=>[p.t, p.h])}]);
+  renderHistory();
+}
+
+/* ---------- UPDATE UI ---------- */
+function getStatus(h){
+  if(h >= 70) return {key:'danger', label:'Risiko', color:'#ef4444'};
+  if(h >= 60) return {key:'warn', label:'Waspada', color:'#f59e0b'};
+  return {key:'ok', label:'Aman', color:'#22c55e'};
+}
+
+function updateUI(h, t){
+  humidity = Math.max(0, Math.min(100, h));
+  temperature = t;
+
+  // Gauge
+  document.getElementById('gaugeVal').textContent = humidity.toFixed(0);
+  const offset = GAUGE_CIRC - (humidity/100) * GAUGE_CIRC;
+  document.getElementById('gaugeFg').style.strokeDashoffset = offset;
+
+  // Status badge
+  const st = getStatus(humidity);
+  const badge = document.getElementById('statusBadge');
+  badge.className = 'status-badge ' + (st.key === 'ok' ? '' : st.key);
+  document.getElementById('statusText').textContent = st.label;
+
+  // Gauge gradient color shift
+  const grad = document.getElementById('gaugeGrad');
+  if(grad){
+    const stops = grad.querySelectorAll('stop');
+    if(st.key === 'danger'){ stops[0].setAttribute('stop-color','#f59e0b'); stops[1].setAttribute('stop-color','#ef4444'); }
+    else if(st.key === 'warn'){ stops[0].setAttribute('stop-color','#fbbf24'); stops[1].setAttribute('stop-color','#f59e0b'); }
+    else { stops[0].setAttribute('stop-color','#3b82f6'); stops[1].setAttribute('stop-color','#22d3ee'); }
   }
-  else if (humidity <= 70) {
-    status = "WASPADA 🟡";
-    rekom = "Udara mulai lembap. Buka ventilasi.";
-  }
-  else {
-    status = "RISIKO 🔴";
-    rekom = "Risiko jamur tinggi! Gunakan kipas atau jemur kasur.";
+
+  // Temperature
+  document.getElementById('tempVal').textContent = temperature.toFixed(0);
+  const tSub = document.getElementById('tempSub');
+  if(temperature < 22) tSub.textContent = 'Sejuk';
+  else if(temperature <= 30) tSub.textContent = 'Nyaman';
+  else tSub.textContent = 'Panas';
+
+  // Room status
+  const roomVal = document.getElementById('roomVal');
+  const roomSub = document.getElementById('roomSub');
+  if(st.key === 'danger'){ roomVal.textContent = 'Berisiko'; roomSub.textContent = 'Aktifkan kipas'; }
+  else if(st.key === 'warn'){ roomVal.textContent = 'Waspada'; roomSub.textContent = 'Pantau berkala'; }
+  else { roomVal.textContent = 'Sehat'; roomSub.textContent = 'Ventilasi normal'; }
+
+  // Auto fan
+  const shouldFan = manualFan !== null ? manualFan : humidity >= 70;
+  setFan(shouldFan, true);
+
+  // Recommendation
+  const recoCard = document.getElementById('recoCard');
+  const recoIcon = document.getElementById('recoIcon');
+  const recoTitle = document.getElementById('recoTitle');
+  const recoText = document.getElementById('recoText');
+  recoCard.classList.remove('warn','danger');
+  if(st.key === 'danger'){
+    recoCard.classList.add('danger');
+    recoIcon.innerHTML = '<i class=\"fa-solid fa-triangle-exclamation\"></i>';
+    recoTitle.textContent = 'Kelembapan Tinggi — Aktifkan Ventilasi!';
+    recoText.textContent = 'RH > 70% berisiko jamur & ISPA. Kipas otomatis aktif. Buka jendela bila memungkinkan.';
+  } else if(st.key === 'warn'){
+    recoCard.classList.add('warn');
+    recoIcon.innerHTML = '<i class=\"fa-solid fa-circle-exclamation\"></i>';
+    recoTitle.textContent = 'Mulai Lembap — Pantau Berkala';
+    recoText.textContent = 'Pertimbangkan membuka jendela atau menyalakan kipas untuk menjaga sirkulasi udara.';
+  } else {
+    recoIcon.innerHTML = '<i class=\"fa-solid fa-heart-pulse\"></i>';
+    recoTitle.textContent = 'Udara kamar dalam kondisi sehat';
+    recoText.textContent = 'Kelembapan ideal untuk pernapasan. Pertahankan ventilasi alami secukupnya.';
   }
 
-  document.getElementById("status").innerText = status;
-  document.getElementById("rekom").innerText = rekom;
+  // Monitoring values
+  document.getElementById('monHum').textContent = humidity.toFixed(0);
+  document.getElementById('monTemp').textContent = temperature.toFixed(0);
+  const now = new Date();
+  document.getElementById('lastUpdate').innerHTML =
+    now.toLocaleTimeString('id-ID',{hour12:false}) + '<small>just now</small>';
+
+  pushReading(humidity, temperature);
+}
+
+function setFan(on, silent=false){
+  fanOn = on;
+  const card = document.getElementById('fanCard');
+  const toggle = document.getElementById('fanToggle');
+  const state = document.getElementById('fanState');
+  const relayState = document.getElementById('relayState');
+  card.classList.toggle('active', on);
+  toggle.classList.toggle('on', on);
+  if(on){
+    state.textContent = manualFan === true ? 'Menyala — mode manual' : 'Menyala otomatis — menurunkan kelembapan';
+    relayState.innerHTML = 'ON<small>Aktif</small>';
+  } else {
+    state.textContent = manualFan === false ? 'Mati — mode manual' : 'Mati — kelembapan dalam batas aman';
+    relayState.innerHTML = 'OFF<small>Tidak aktif</small>';
+  }
+  if(!silent) showToast(on ? 'Kipas dinyalakan' : 'Kipas dimatikan');
+}
+
+/* Manual fan toggle */
+document.getElementById('fanToggle').addEventListener('click', ()=>{
+  manualFan = !fanOn;
+  setFan(manualFan);
+  setTimeout(()=> { manualFan = null; }, 8000); // back to auto after 8s
+});
+
+/* ---------- HISTORY TIMELINE ---------- */
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  const items = history.slice(-6).reverse();
+  list.innerHTML = items.map(p => {
+    const time = new Date(p.t).toLocaleTimeString('id-ID',{hour12:false}).slice(0,8);
+    const st = getStatus(p.h);
+    return `<div class=\"tl-item\">
+      <span class=\"tl-time\">${time}</span>
+      <span class=\"tl-text\">RH <strong>${p.h.toFixed(0)}%</strong> · Suhu <strong>${p.temp.toFixed(0)}°C</strong> · <span style=\"color:${st.color};font-weight:700\">${st.label}</span></span>
+    </div>`;
+  }).join('') || '<div style=\"font-size:12px;color:#94a3b8;text-align:center;padding:8px\">Belum ada data</div>';
+}
+
+/* ---------- SIMULATION ---------- */
+let simPhase = 0;
+function simulateReading(){
+  // Smooth wave around 55-78 to demo all states
+  simPhase += 0.18;
+  const base = 60 + Math.sin(simPhase) * 14 + (Math.random()-.5) * 3;
+  const t = 27 + Math.cos(simPhase*.6) * 2.2 + (Math.random()-.5);
+  updateUI(base, t);
+}
+
+/* ---------- DEVICE FETCH ---------- */
+async function fetchDevice(){
+  try{
+    const ctrl = new AbortController();
+    const tid = setTimeout(()=> ctrl.abort(), 1800);
+    const res = await fetch(deviceUrl, {signal: ctrl.signal, cache:'no-store'});
+    clearTimeout(tid);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    if(typeof data.humidity !== 'number' || typeof data.temp !== 'number'){
+      throw new Error('Invalid payload');
+    }
+    updateUI(data.humidity, data.temp);
+    setConnPill(true);
+  } catch(e){
+    // Failed — fall back to sim for this tick to keep UI alive
+    simulateReading();
+    if(isConnected){
+      isConnected = false;
+      setConnPill(false);
+      showToast('Koneksi terputus — kembali ke mode simulasi', 'error');
+    }
+  }
+}
+
+function setConnPill(online){
+  const pill = document.getElementById('connPill');
+  const text = document.getElementById('connText');
+  const espIp = document.getElementById('espIp');
+  const espStatus = document.getElementById('espStatus');
+  if(online){
+    pill.classList.remove('offline');
+    text.textContent = 'Online';
+    espIp.textContent = 'Endpoint: ' + deviceUrl;
+    espStatus.innerHTML = 'Online<small>Live data</small>';
+  } else {
+    text.textContent = 'Live Demo';
+    espIp.textContent = 'Mode: Live Demo (simulasi)';
+    espStatus.innerHTML = 'Online<small>RSSI -62 dBm</small>';
+  }
+}
+
+/* ---------- CONNECT BUTTON ---------- */
+const connectBtn = document.getElementById('connectBtn');
+const connectLabel = document.getElementById('connectLabel');
+const ipInput = document.getElementById('ipInput');
+
+connectBtn.addEventListener('click', async ()=>{
+  if(isConnected){
+    isConnected = false;
+    setConnPill(false);
+    connectBtn.classList.remove('connected');
+    connectLabel.textContent = 'Connect';
+    showToast('Device terputus');
+    return;
+  }
+  deviceUrl = ipInput.value.trim() || 'http://192.168.1.100/data';
+  connectLabel.textContent = 'Connecting…';
+  connectBtn.disabled = true;
+  try{
+    const ctrl = new AbortController();
+    const tid = setTimeout(()=> ctrl.abort(), 2500);
+    const res = await fetch(deviceUrl, {signal: ctrl.signal, cache:'no-store'});
+    clearTimeout(tid);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    if(typeof data.humidity !== 'number' || typeof data.temp !== 'number') throw new Error('Invalid payload');
+    isConnected = true;
+    setConnPill(true);
+    connectBtn.classList.add('connected');
+    connectLabel.textContent = 'Connected';
+    showToast('Berhasil terhubung ke ESP8266', 'success');
+    updateUI(data.humidity, data.temp);
+  } catch(e){
+    showToast('Gagal terhubung — pastikan ESP8266 di jaringan yang sama', 'error');
+    connectLabel.textContent = 'Connect';
+  } finally {
+    connectBtn.disabled = false;
+  }
+});
+
+/* ---------- AUTO LOOP (every 2s) ---------- */
+// initial reading
+simulateReading();
+setInterval(()=>{
+  if(isConnected) fetchDevice();
+  else simulateReading();
+}, 2000);
+
 </script>
-
 </body>
 </html>
+"
+Observation: Create successful: /app/index.html
